@@ -16,7 +16,7 @@
                 <div class="card">
                     <div class="card-body">
                         <img src="<?= base_url() . "img/" . $item['foto'] ?>" alt="..." width="50%">
-                        <h5 class="card-title"><?= $item['nama'] ?><br><?= $item['harga'] ?></h5>
+                        <h5 class="card-title"><?= $item['nama'] ?><?php echo number_to_currency($item['harga'], 'IDR') ?></h5>
                         <button type="submit" class="btn btn-info rounded-pill">Beli</button>
                     </div>
                 </div>
