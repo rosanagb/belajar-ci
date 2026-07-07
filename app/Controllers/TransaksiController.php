@@ -7,6 +7,9 @@ use CodeIgniter\HTTP\ResponseInterface;
 use App\Services\RajaOngkirService;
 use App\Models\TransactionModel;
 use App\Models\TransactionDetailModel;
+
+
+
 class TransaksiController extends BaseController
 {
     protected $cart;
@@ -15,7 +18,7 @@ class TransaksiController extends BaseController
 
 public function __construct()
 {
-    helper(['number', 'form']);
+    helper(['number', 'form', 'diskon']);
     $this->cart = service('cart');
     $this->transactionModel = new TransactionModel();
     $this->transactionDetailModel = new TransactionDetailModel(); 
@@ -142,11 +145,13 @@ public function costs()
             'etd'         => $item['etd']
         ];
     }
+        
 
     return $this->response->setJSON($results);
 }
 public function buy()
 { 
+    helper('diskon');
     $cartItems = $this->cart->contents();
 
     if (empty($cartItems)) {
@@ -161,15 +166,80 @@ public function buy()
         $subtotal += $item['qty'] * $item['price'];
     }
 
+    // Biaya Jasa
+    if ($subtotal <= 10000000) {
+    $biaya_jasa = $subtotal * 0.01;
+    } else {
+    $biaya_jasa = $subtotal * 0.02;
+    }
+    $voucher_code = strtoupper(
+    $this->request->getPost('voucher_code')
+);
+
+if ($voucher_code == 'PROMO2025') {
+
+    $diskon_voucher = $subtotal * 0.10;
+
+} elseif ($voucher_code == 'PROMO2026') {
+
+    $diskon_voucher = $subtotal * 0.15;
+
+} elseif ($voucher_code == 'AKHIRTAHUN') {
+
+    $diskon_voucher = $subtotal * 0.25;
+
+} else {
+
+    $diskon_voucher = 0;
+}
+if ($subtotal > 15000000) {
+
+    $free_mouse = 150000;
+
+} else {
+
+    $free_mouse = 0;
+}
+
     $ongkir = (int) $this->request->getPost('ongkir');
 
+    $ongkir = (int) $this->request->getPost('ongkir');
+
+
+
+// Voucher
+$voucher_code = strtoupper($this->request->getPost('voucher_code'));
+
+if ($voucher_code == 'PROMO2025') {
+    $diskon_voucher = $subtotal * 0.10;
+} elseif ($voucher_code == 'PROMO2026') {
+    $diskon_voucher = $subtotal * 0.15;
+} elseif ($voucher_code == 'AKHIRTAHUN') {
+    $diskon_voucher = $subtotal * 0.25;
+} else {
+    $diskon_voucher = 0;
+}
+
+// Free Mouse
+if ($subtotal > 15000000) {
+    $free_mouse = 150000;
+} else {
+    $free_mouse = 0;
+}
+
+$grand_total = $subtotal + $biaya_jasa - $diskon_voucher - $free_mouse + $ongkir;
+
     $transaction = [
-        'username'    => $this->request->getPost('username'),
-        'alamat'      => $this->request->getPost('alamat'),
-        'ongkir'      => $ongkir,
-        'total_harga' => $subtotal + $ongkir,
-        'status'      => 0, 
-    ];
+    'username'    => $this->request->getPost('username'),
+    'alamat'      => $this->request->getPost('alamat'),
+    'ongkir'      => $ongkir,
+    'biaya_jasa' => $biaya_jasa,
+    'total_harga' => $grand_total,
+    'voucher_code' => $voucher_code,
+    'diskon_voucher' => $diskon_voucher,
+    'free_mouse' => $free_mouse,
+    'status'      => 0, 
+];
 
     // insert transaction
     if (!$this->transactionModel->insert($transaction)) {
