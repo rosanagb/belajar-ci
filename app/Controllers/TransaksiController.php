@@ -18,7 +18,7 @@ class TransaksiController extends BaseController
 
 public function __construct()
 {
-    helper(['number', 'form', 'diskon']);
+    helper(['number', 'form', 'diskon','transaksi']);
     $this->cart = service('cart');
     $this->transactionModel = new TransactionModel();
     $this->transactionDetailModel = new TransactionDetailModel(); 
@@ -151,9 +151,6 @@ public function costs()
 }
 public function buy()
 { 
-    helper('diskon');
-    $cartItems = $this->cart->contents();
-
     if (empty($cartItems)) {
         return redirect()->back();
     }
@@ -166,68 +163,14 @@ public function buy()
         $subtotal += $item['qty'] * $item['price'];
     }
 
-    // Biaya Jasa
-    if ($subtotal <= 10000000) {
-    $biaya_jasa = $subtotal * 0.01;
-    } else {
-    $biaya_jasa = $subtotal * 0.02;
-    }
-    $voucher_code = strtoupper(
-    $this->request->getPost('voucher_code')
-);
-
-if ($voucher_code == 'PROMO2025') {
-
-    $diskon_voucher = $subtotal * 0.10;
-
-} elseif ($voucher_code == 'PROMO2026') {
-
-    $diskon_voucher = $subtotal * 0.15;
-
-} elseif ($voucher_code == 'AKHIRTAHUN') {
-
-    $diskon_voucher = $subtotal * 0.25;
-
-} else {
-
-    $diskon_voucher = 0;
-}
-if ($subtotal > 15000000) {
-
-    $free_mouse = 150000;
-
-} else {
-
-    $free_mouse = 0;
-}
-
+    $voucher_code = strtoupper($this->request->getPost('voucher_code'));
     $ongkir = (int) $this->request->getPost('ongkir');
 
-    $ongkir = (int) $this->request->getPost('ongkir');
+    $biaya_jasa = hitung_biaya_jasa($subtotal);
+    $diskon_voucher = hitung_diskon_voucher($subtotal, $voucher_code);
+    $free_mouse = hitung_free_mouse($subtotal);
 
-
-
-// Voucher
-$voucher_code = strtoupper($this->request->getPost('voucher_code'));
-
-if ($voucher_code == 'PROMO2025') {
-    $diskon_voucher = $subtotal * 0.10;
-} elseif ($voucher_code == 'PROMO2026') {
-    $diskon_voucher = $subtotal * 0.15;
-} elseif ($voucher_code == 'AKHIRTAHUN') {
-    $diskon_voucher = $subtotal * 0.25;
-} else {
-    $diskon_voucher = 0;
-}
-
-// Free Mouse
-if ($subtotal > 15000000) {
-    $free_mouse = 150000;
-} else {
-    $free_mouse = 0;
-}
-
-$grand_total = $subtotal + $biaya_jasa - $diskon_voucher - $free_mouse + $ongkir;
+    $grand_total = $subtotal + $biaya_jasa - $diskon_voucher - $free_mouse + $ongkir;
 
     $transaction = [
     'username'    => $this->request->getPost('username'),
